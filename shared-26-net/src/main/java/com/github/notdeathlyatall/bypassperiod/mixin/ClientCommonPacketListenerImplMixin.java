@@ -41,7 +41,7 @@ public abstract class ClientCommonPacketListenerImplMixin {
 		Screen screen = this.minecraft.gui.screen();
 
 		if (screen != this.bypassPeriod$screenBefore && screen instanceof ConfirmScreen) {
-			BypassPeriod.trackPackScreen(screen);
+			BypassPeriod.trackPackScreen(screen, packet.id(), this.bypassPeriod$screenBefore);
 			BypassPeriod.attach(screen);
 		}
 

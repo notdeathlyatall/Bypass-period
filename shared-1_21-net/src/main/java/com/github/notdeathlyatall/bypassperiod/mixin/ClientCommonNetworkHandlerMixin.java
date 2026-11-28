@@ -41,7 +41,7 @@ public abstract class ClientCommonNetworkHandlerMixin {
 		Screen screen = this.client.currentScreen;
 
 		if (screen != this.bypassPeriod$screenBeforePack && screen instanceof ConfirmScreen) {
-			BypassPeriod.trackPackScreen(screen);
+			BypassPeriod.trackPackScreen(screen, packet.id(), this.bypassPeriod$screenBeforePack);
 			BypassPeriod.attach(screen);
 		}
 

@@ -6,7 +6,6 @@
 	"client": [
 		"ClientCommonNetworkHandlerDialogMixin",
 		"ClientCommonNetworkHandlerMixin",
-		"ConfirmScreenMixin",
 		"ScreenMixin"
 	],
 	"injectors": {

@@ -1,6 +1,7 @@
 package com.github.notdeathlyatall.bypassperiod;
 
 import java.lang.ref.WeakReference;
+import java.util.UUID;
 
 /**
  * Version-independent bookkeeping shared by every version module.
@@ -27,6 +28,8 @@ public final class BypassPeriod {
 	private static boolean packPromptPending;
 	private static long packPromptAnnouncedAt;
 	private static WeakReference<Object> packScreen = new WeakReference<Object>(null);
+	private static UUID packId;
+	private static WeakReference<Object> packParent = new WeakReference<Object>(null);
 	private static WeakReference<Object> dialogScreen = new WeakReference<Object>(null);
 
 	private BypassPeriod() {
@@ -50,14 +53,37 @@ public final class BypassPeriod {
 		packPromptPending = false;
 
 		if (System.currentTimeMillis() - packPromptAnnouncedAt <= PENDING_TIMEOUT_MS) {
-			trackPackScreen(screen);
+			trackPackScreen(screen, null, null);
 		}
 	}
 
-	public static void trackPackScreen(Object screen) {
+	/**
+	 * Marks the prompt and remembers which pack it is about, so the button can
+	 * answer the server without going through vanilla's decline path.
+	 */
+	public static void trackPackScreen(Object screen, UUID id, Object parent) {
 		if (screen != null) {
 			packScreen = new WeakReference<Object>(screen);
 		}
+
+		if (id != null) {
+			packId = id;
+		}
+
+		packParent = new WeakReference<Object>(parent);
+	}
+
+	/**
+	 * The screen that was open before the prompt replaced it. Bypassing puts it
+	 * back, the same way the vanilla answer does.
+	 */
+	public static Object packParent() {
+		return packParent.get();
+	}
+
+	/** The pack the marked prompt is asking about, or null if there is none. */
+	public static UUID packId() {
+		return packId;
 	}
 
 	public static void trackDialogScreen(Object screen) {

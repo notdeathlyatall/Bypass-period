@@ -1,12 +1,14 @@
 package com.github.notdeathlyatall.bypassperiod.mixin;
 
 import com.github.notdeathlyatall.bypassperiod.BypassButtonHost;
-import com.github.notdeathlyatall.bypassperiod.BypassDecliner;
 import com.github.notdeathlyatall.bypassperiod.BypassPeriod;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.Element;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.network.ClientPlayNetworkHandler;
+import net.minecraft.network.packet.c2s.common.ResourcePackStatusC2SPacket;
 import net.minecraft.text.Text;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,6 +19,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Adds the Bypass button to a screen that has been marked as a resource pack
@@ -25,9 +28,9 @@ import java.util.List;
  * <p>1.21.11 is the first version whose screen is laid out by
  * {@code Screen#init(int, int)}.
  *
- * <p>Resource pack prompts are declined through the screen's own callback, so
- * the server receives a normal DECLINED status and the connection flow stays
- * vanilla. Dialogs are closed through the same path as Escape.
+ * <p>Bypassing a pack prompt reports the pack as accepted and loaded without
+ * downloading it, so a server that requires its pack does not disconnect the
+ * player for declining. Dialogs are closed through the same path as Escape.
  */
 @Mixin(Screen.class)
 public abstract class ScreenMixin implements BypassButtonHost {
@@ -82,10 +85,8 @@ public abstract class ScreenMixin implements BypassButtonHost {
 	@Unique
 	private void bypassPeriod$onPress() {
 		if (BypassPeriod.isPackScreen(this)) {
-			if (this instanceof BypassDecliner) {
-				((BypassDecliner) this).bypassPeriod$decline();
-			}
-
+			this.bypassPeriod$acceptPack();
+			this.bypassPeriod$leaveScreen();
 			return;
 		}
 
@@ -94,5 +95,38 @@ public abstract class ScreenMixin implements BypassButtonHost {
 			// restored and the dialog's own cancel action runs, if it has one.
 			((Screen) (Object) this).close();
 		}
+	}
+
+	/** Back to the screen the prompt covered, exactly like answering it. */
+	@Unique
+	private void bypassPeriod$leaveScreen() {
+		Screen self = (Screen) (Object) this;
+		MinecraftClient client = MinecraftClient.getInstance();
+		Object parent = BypassPeriod.packParent();
+
+		if (parent instanceof Screen && parent != self) {
+			client.setScreen((Screen) parent);
+			return;
+		}
+
+		self.close();
+	}
+
+	/**
+	 * Tells the server the pack was accepted and applied. Nothing is downloaded
+	 * and nothing is applied locally, which is the whole point: the connection
+	 * continues and a required pack no longer ends in a disconnect.
+	 */
+	@Unique
+	private void bypassPeriod$acceptPack() {
+		UUID id = BypassPeriod.packId();
+		ClientPlayNetworkHandler handler = MinecraftClient.getInstance().getNetworkHandler();
+
+		if (id == null || handler == null) {
+			return;
+		}
+
+		handler.sendPacket(new ResourcePackStatusC2SPacket(id, ResourcePackStatusC2SPacket.Status.ACCEPTED));
+		handler.sendPacket(new ResourcePackStatusC2SPacket(id, ResourcePackStatusC2SPacket.Status.SUCCESSFULLY_LOADED));
 	}
 }

@@ -5,15 +5,16 @@ servers use to make you read a dialog or download their resource pack.
 
 - No configuration, no menu, no keybind. The button appears automatically on the
   supported screens and disappears with them.
-- The resource pack is never downloaded, installed or applied: Bypass presses the
-  screen's own *Decline* path, so the server receives a normal `DECLINED` status.
+- The resource pack is never downloaded, installed or applied. Bypass answers the
+  prompt by reporting the pack as accepted and loaded, so a server that requires
+  its pack does not disconnect you for declining.
 - **Accept** and **Decline** keep working exactly as they do in vanilla.
 
 ## What gets a Bypass button
 
 | Screen | Versions | Bypass does |
 | --- | --- | --- |
-| Server resource pack prompt | all supported versions | Declines the pack (`DECLINED`), like pressing *No* |
+| Server resource pack prompt | all supported versions | Reports the pack as accepted and loaded, then closes the prompt. Nothing is downloaded |
 | Server dialog screen | 1.21.8 and newer | Closes the dialog, the same way Escape closes it |
 
 Buttons are only added to those screens. Unrelated confirmations (quitting, chat
@@ -21,6 +22,11 @@ links, dialog warnings, …) are left untouched.
 
 Server dialogs only exist from 1.21.6 on, so the 1.8.9, 1.12.2, 1.21.1, 1.21.4
 and 1.21.5 jars handle the resource pack prompt only.
+
+Resource packs had no "required" flag before 1.17, so 1.8.9 and 1.12.2 keep the
+plain decline path: on those versions declining a pack cannot get you kicked.
+From 1.21.1 on, Bypass never sends `DECLINED` for a pack, which is what servers
+use as the reason to disconnect a player.
 
 ## Supported targets
 
@@ -95,9 +101,17 @@ and uploads the jars as a workflow artifact without publishing anything.
 - 1.8.9 and 1.12.2 build their resource pack prompt one tick after the packet, so
   there the packet handler announces the prompt and the `setScreen` hook marks
   the ConfirmScreen that follows.
-- Declining reuses vanilla logic: on 1.8.9/1.12.2 through the `ConfirmScreen`
-  button id, on 1.21.x/26.x through the `ConfirmScreen` callback. Nothing is sent
-  to the server that the Decline button would not send.
+- Bypass answers the pack prompt itself: it sends the pack's own id with
+  `ACCEPTED` and `SUCCESSFULLY_LOADED` and returns to the screen that was open
+  before the prompt (vanilla's answer restores it too). The pack is never
+  fetched, so nothing changes visually, and the server sees a normal accepted
+  pack instead of a decline.
+- **Accept** and **Decline** are untouched: they still run vanilla's own code, so
+  accepting downloads and applies the pack as always, and declining still sends
+  `DECLINED` (and still gets you kicked on a server that requires it - that is
+  vanilla's behaviour, not the button's).
+- 1.8.9/1.12.2 keep the plain decline path through the `ConfirmScreen` button id;
+  those versions have no required packs, so there is nothing to avoid there.
 - A screen keeps one button: re-layouts reposition the existing widget instead of
   adding another.
 
@@ -115,7 +129,9 @@ same packet Decline sends.
 ## Status
 
 `./gradlew build` succeeds for all eleven targets, and the produced jars contain
-the mod classes, the mixins and the mixin configuration. The mixin targets,
+the mod classes, the mixins and the mixin configuration, with the resource pack
+status packet and its `ACCEPTED`/`SUCCESSFULLY_LOADED` constants remapped to the
+intermediary names of each version. The mixin targets,
 shadowed fields and mixin descriptors were checked against the mapped Minecraft
 jars of every supported version, and no jar lists a mixin class it does not
 contain. The mod has not been run in a live game from this environment (no
