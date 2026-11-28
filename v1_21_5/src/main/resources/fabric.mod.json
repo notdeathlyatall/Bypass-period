@@ -8,6 +8,7 @@
 		"notdeathlyatall"
 	],
 	"license": "MIT",
+	"icon": "assets/bypass-period/icon.png",
 	"environment": "client",
 	"entrypoints": {
 		"client": [

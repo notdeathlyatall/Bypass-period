@@ -1,5 +1,7 @@
 # Bypass Period
 
+<p align="center"><img src="logo.png" alt="Bypass Period" width="420"></p>
+
 A lightweight, client-side Fabric mod that adds a **Bypass** button to the screens
 servers use to make you read a dialog or download their resource pack.
 
