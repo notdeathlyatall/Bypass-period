@@ -66,6 +66,19 @@ Finished jars end up in `<module>/build/libs`. A single target can be built with
 Drop the jar for your game version into `.minecraft/mods` together with
 [Fabric Loader](https://fabricmc.net/use/).
 
+## Releasing
+
+`.github/workflows/release.yml` builds every target and publishes a GitHub release.
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+Pushing a `v*` tag builds all eleven jars and attaches them to the release with
+generated release notes. Running the workflow by hand from the Actions tab builds
+and uploads the jars as a workflow artifact without publishing anything.
+
 ## How it works
 
 - `common/` holds the version-independent logic: which screen is a pack prompt or
