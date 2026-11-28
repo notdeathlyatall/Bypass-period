@@ -22,6 +22,6 @@
 	],
 	"depends": {
 		"fabricloader": ">=0.16.0",
-		"minecraft": ">=1.21.9 <26"
+		"minecraft": "1.21.11"
 	}
 }

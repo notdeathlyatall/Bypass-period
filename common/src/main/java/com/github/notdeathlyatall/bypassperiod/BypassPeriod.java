@@ -3,11 +3,13 @@ package com.github.notdeathlyatall.bypassperiod;
 import java.lang.ref.WeakReference;
 
 /**
- * Version-independent decisions shared by all four version modules.
+ * Version-independent bookkeeping shared by every version module.
  *
- * <p>Screens are matched by class name instead of by type so this code can be
- * compiled into 1.8.9, 1.12.2 and 26.x jars without depending on any Minecraft
- * or mapping class.
+ * <p>The mod has to know which screen it is looking at without comparing class
+ * names: at runtime Minecraft classes are obfuscated or intermediary, so their
+ * names carry no meaning. Instead the packet handlers mark the screen vanilla
+ * opened for a resource pack request or a server dialog, and the screen mixins
+ * only compare object identity.
  */
 public final class BypassPeriod {
 	public static final String MOD_ID = "bypass-period";
@@ -16,113 +18,72 @@ public final class BypassPeriod {
 	public static final String BUTTON_TEXT = "Bypass";
 
 	/**
-	 * Server dialog screens (1.21.9+). Only these exact classes get a button, so
-	 * unrelated confirmations - including the dialog warning screen - are left
-	 * alone.
-	 */
-	private static final String[] DIALOG_SCREENS = {
-			"DialogScreen",
-			"SimpleDialogScreen",
-			"MultiActionDialogScreen",
-			"MultiButtonDialogScreen",
-			"ButtonListDialogScreen",
-			"ColumnsDialogScreen",
-			"DialogListDialogScreen",
-			"ServerLinksDialogScreen"
-	};
-
-	/**
-	 * The screens vanilla opens for a server resource pack prompt in 1.21.9+.
-	 * Both extend ConfirmScreen, so the decline handling is shared.
-	 */
-	private static final String[] PACK_PROMPT_SCREENS = {
-			"ConfirmServerResourcePackScreen",
-			"PackConfirmScreen"
-	};
-
-	/**
-	 * How long an announced pack prompt is considered current. Vanilla opens the
-	 * prompt on the next client tick, so anything older than this is a pack that
-	 * was accepted without a screen.
+	 * How long an announced pack prompt is considered current. 1.8.9 and 1.12.2
+	 * build the prompt on the next client tick, so anything older than this is a
+	 * pack that was handled without a prompt.
 	 */
 	private static final long PENDING_TIMEOUT_MS = 5000L;
 
 	private static boolean packPromptPending;
 	private static long packPromptAnnouncedAt;
-	private static WeakReference<Object> packPromptScreen = new WeakReference<Object>(null);
+	private static WeakReference<Object> packScreen = new WeakReference<Object>(null);
+	private static WeakReference<Object> dialogScreen = new WeakReference<Object>(null);
 
 	private BypassPeriod() {
 	}
 
 	/**
-	 * A resource pack packet arrived. 1.8.9 and 1.12.2 build their prompt screen
-	 * on the next client tick from a plain ConfirmScreen, which carries no hint
-	 * that it is about a pack, so the packet handler announces it first.
+	 * A resource pack packet arrived. Only used by 1.8.9 and 1.12.2, which show
+	 * the prompt one tick later instead of inside the packet handler.
 	 */
 	public static void announcePackPrompt() {
 		packPromptPending = true;
 		packPromptAnnouncedAt = System.currentTimeMillis();
 	}
 
-	/** Records the screen just opened by {@code MinecraftClient.setScreen}. */
-	public static void trackOpenedScreen(Object screen, String screenClassName) {
+	/** 1.8.9 / 1.12.2: the screen vanilla opened right after the announcement. */
+	public static void trackConfirmScreen(Object screen) {
 		if (!packPromptPending) {
 			return;
 		}
 
-		if (System.currentTimeMillis() - packPromptAnnouncedAt > PENDING_TIMEOUT_MS) {
-			packPromptPending = false;
-			return;
-		}
-
-		if (!"ConfirmScreen".equals(simpleName(screenClassName))) {
-			return;
-		}
-
 		packPromptPending = false;
-		packPromptScreen = new WeakReference<Object>(screen);
-	}
 
-	/** True while the same screen instance is still the announced pack prompt. */
-	public static boolean isTrackedPackPrompt(Object screen) {
-		return screen != null && packPromptScreen.get() == screen;
-	}
-
-	/** Pack prompt screens of 1.21.9+, which are recognisable by class name alone. */
-	public static boolean isPackPromptScreen(String screenClassName) {
-		String simpleName = simpleName(screenClassName);
-
-		for (String prompt : PACK_PROMPT_SCREENS) {
-			if (prompt.equals(simpleName)) {
-				return true;
-			}
+		if (System.currentTimeMillis() - packPromptAnnouncedAt <= PENDING_TIMEOUT_MS) {
+			trackPackScreen(screen);
 		}
-
-		return false;
 	}
 
-	public static boolean isDialogScreen(String screenClassName) {
-		String simpleName = simpleName(screenClassName);
-
-		for (String dialog : DIALOG_SCREENS) {
-			if (dialog.equals(simpleName)) {
-				return true;
-			}
+	public static void trackPackScreen(Object screen) {
+		if (screen != null) {
+			packScreen = new WeakReference<Object>(screen);
 		}
-
-		return false;
 	}
 
-	/** Drops the package and the outer class of nested screens. */
-	public static String simpleName(String className) {
-		if (className == null) {
-			return "";
+	public static void trackDialogScreen(Object screen) {
+		if (screen != null) {
+			dialogScreen = new WeakReference<Object>(screen);
 		}
+	}
 
-		int separator = className.lastIndexOf('.');
-		String simpleName = separator < 0 ? className : className.substring(separator + 1);
-		// Nested screens are reported as Outer$Inner.
-		int nested = simpleName.lastIndexOf('$');
-		return nested < 0 ? simpleName : simpleName.substring(nested + 1);
+	/** True while this exact screen instance is the marked resource pack prompt. */
+	public static boolean isPackScreen(Object screen) {
+		return screen != null && packScreen.get() == screen;
+	}
+
+	/** True while this exact screen instance is the marked server dialog. */
+	public static boolean isDialogScreen(Object screen) {
+		return screen != null && dialogScreen.get() == screen;
+	}
+
+	/**
+	 * Attaches the button to a screen that was just marked. Vanilla lays the
+	 * screen out inside the call that opens it, so the packet handlers have to
+	 * add the button themselves once the screen is complete.
+	 */
+	public static void attach(Object screen) {
+		if (screen instanceof BypassButtonHost) {
+			((BypassButtonHost) screen).bypassPeriod$attachBypassButton();
+		}
 	}
 }

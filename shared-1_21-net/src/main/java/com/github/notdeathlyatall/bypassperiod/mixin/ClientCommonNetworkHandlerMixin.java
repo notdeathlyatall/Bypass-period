@@ -1,0 +1,50 @@
+package com.github.notdeathlyatall.bypassperiod.mixin;
+
+import com.github.notdeathlyatall.bypassperiod.BypassPeriod;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.ConfirmScreen;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.network.ClientCommonNetworkHandler;
+import net.minecraft.network.packet.s2c.common.ResourcePackSendS2CPacket;
+
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/**
+ * 1.21.1 - 1.21.11 open the resource pack prompt (a ConfirmScreen subclass)
+ * from {@code onResourcePackSend}. Marking the screen here is precise: only a
+ * screen that vanilla actually switched to for this packet is remembered, so
+ * unrelated confirmations never get a Bypass button.
+ */
+@Mixin(ClientCommonNetworkHandler.class)
+public abstract class ClientCommonNetworkHandlerMixin {
+	@Shadow
+	@Final
+	protected MinecraftClient client;
+
+	@Unique
+	private Screen bypassPeriod$screenBeforePack;
+
+	@Inject(method = "onResourcePackSend", at = @At("HEAD"))
+	private void bypassPeriod$beforePack(ResourcePackSendS2CPacket packet, CallbackInfo ci) {
+		this.bypassPeriod$screenBeforePack = this.client.currentScreen;
+	}
+
+	@Inject(method = "onResourcePackSend", at = @At("TAIL"))
+	private void bypassPeriod$afterPack(ResourcePackSendS2CPacket packet, CallbackInfo ci) {
+		Screen screen = this.client.currentScreen;
+
+		if (screen != this.bypassPeriod$screenBeforePack && screen instanceof ConfirmScreen) {
+			BypassPeriod.trackPackScreen(screen);
+			BypassPeriod.attach(screen);
+		}
+
+		this.bypassPeriod$screenBeforePack = null;
+	}
+}

@@ -1,0 +1,27 @@
+{
+	"schemaVersion": 1,
+	"id": "bypass-period",
+	"version": "${version}",
+	"name": "Bypass Period",
+	"description": "Adds a Bypass button to the server resource pack prompt so the pack is never downloaded.",
+	"authors": [
+		"notdeathlyatall"
+	],
+	"license": "MIT",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"com.github.notdeathlyatall.bypassperiod.BypassPeriodClient"
+		]
+	},
+	"mixins": [
+		{
+			"config": "bypass-period.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.16.0",
+		"minecraft": "1.21.5"
+	}
+}

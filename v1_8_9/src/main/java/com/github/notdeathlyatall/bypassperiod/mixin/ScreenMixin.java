@@ -31,7 +31,7 @@ public abstract class ScreenMixin {
 
 	@Inject(method = "init(Lnet/minecraft/client/MinecraftClient;II)V", at = @At("TAIL"))
 	private void bypassPeriod$addBypassButton(MinecraftClient client, int width, int height, CallbackInfo ci) {
-		if (!BypassPeriod.isTrackedPackPrompt(this)) {
+		if (!BypassPeriod.isPackScreen(this)) {
 			return;
 		}
 

@@ -1,0 +1,45 @@
+plugins {
+	// 26.1+ ships unobfuscated, so this module uses non-remapping Loom and needs no mappings.
+	id "net.fabricmc.fabric-loom"
+}
+
+base {
+	archivesName = "${rootProject.archivesBaseName}-26.1"
+}
+sourceSets {
+	main {
+		// The shared, version-independent code is compiled into every version jar.
+		java.srcDir rootProject.project(":common").file("src/main/java")
+		java.srcDir rootProject.file("shared-26-screen/src/main/java")
+		java.srcDir rootProject.file("shared-26-net-26-1/src/main/java")
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+	withSourcesJar()
+}
+
+processResources {
+	inputs.property "version", project.version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": project.version
+	}
+}
+
+jar {
+	from("${rootProject.projectDir}/LICENSE") {
+		rename { "${it}_${base.archivesName.get()}" }
+	}
+}

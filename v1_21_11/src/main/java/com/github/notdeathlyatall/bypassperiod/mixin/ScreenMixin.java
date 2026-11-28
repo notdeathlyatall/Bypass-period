@@ -1,5 +1,6 @@
 package com.github.notdeathlyatall.bypassperiod.mixin;
 
+import com.github.notdeathlyatall.bypassperiod.BypassButtonHost;
 import com.github.notdeathlyatall.bypassperiod.BypassDecliner;
 import com.github.notdeathlyatall.bypassperiod.BypassPeriod;
 
@@ -18,17 +19,27 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.List;
 
 /**
- * Adds the Bypass button to every supported screen as soon as it is laid out.
+ * Adds the Bypass button to a screen that has been marked as a resource pack
+ * prompt or a server dialog.
+ *
+ * <p>1.21.11 is the first version whose screen is laid out by
+ * {@code Screen#init(int, int)}.
  *
  * <p>Resource pack prompts are declined through the screen's own callback, so
  * the server receives a normal DECLINED status and the connection flow stays
- * vanilla. Dialogs are closed through the same path as pressing Escape.
+ * vanilla. Dialogs are closed through the same path as Escape.
  */
 @Mixin(Screen.class)
-public abstract class ScreenMixin {
+public abstract class ScreenMixin implements BypassButtonHost {
 	private static final int BUTTON_WIDTH = 80;
 	private static final int BUTTON_HEIGHT = 20;
 	private static final int MARGIN = 6;
+
+	@Shadow
+	public int width;
+
+	@Shadow
+	public int height;
 
 	@Shadow
 	protected abstract Element addDrawableChild(Element drawable);
@@ -40,15 +51,17 @@ public abstract class ScreenMixin {
 	private ButtonWidget bypassPeriod$button;
 
 	@Inject(method = "init(II)V", at = @At("TAIL"))
-	private void bypassPeriod$addBypassButton(int width, int height, CallbackInfo ci) {
-		String screenClass = this.getClass().getName();
-		boolean packPrompt = BypassPeriod.isPackPromptScreen(screenClass);
+	private void bypassPeriod$onInit(int width, int height, CallbackInfo ci) {
+		this.bypassPeriod$attachBypassButton();
+	}
 
-		if (!packPrompt && !BypassPeriod.isDialogScreen(screenClass)) {
+	@Override
+	public void bypassPeriod$attachBypassButton() {
+		if (!BypassPeriod.isPackScreen(this) && !BypassPeriod.isDialogScreen(this)) {
 			return;
 		}
 
-		int y = Math.max(MARGIN, height - BUTTON_HEIGHT - MARGIN);
+		int y = Math.max(MARGIN, this.height - BUTTON_HEIGHT - MARGIN);
 
 		// Re-layouts of the same screen keep the widget; only its position changes.
 		if (this.bypassPeriod$button != null && this.children().contains(this.bypassPeriod$button)) {
@@ -68,9 +81,7 @@ public abstract class ScreenMixin {
 
 	@Unique
 	private void bypassPeriod$onPress() {
-		String screenClass = this.getClass().getName();
-
-		if (BypassPeriod.isPackPromptScreen(screenClass)) {
+		if (BypassPeriod.isPackScreen(this)) {
 			if (this instanceof BypassDecliner) {
 				((BypassDecliner) this).bypassPeriod$decline();
 			}
@@ -78,7 +89,7 @@ public abstract class ScreenMixin {
 			return;
 		}
 
-		if (BypassPeriod.isDialogScreen(screenClass)) {
+		if (BypassPeriod.isDialogScreen(this)) {
 			// Same path as closing the dialog by hand: the previous screen is
 			// restored and the dialog's own cancel action runs, if it has one.
 			((Screen) (Object) this).close();

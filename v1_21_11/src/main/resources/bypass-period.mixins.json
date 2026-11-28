@@ -4,6 +4,8 @@
 	"package": "com.github.notdeathlyatall.bypassperiod.mixin",
 	"compatibilityLevel": "JAVA_21",
 	"client": [
+		"ClientCommonNetworkHandlerDialogMixin",
+		"ClientCommonNetworkHandlerMixin",
 		"ConfirmScreenMixin",
 		"ScreenMixin"
 	],

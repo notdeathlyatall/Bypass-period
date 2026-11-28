@@ -6,11 +6,12 @@ plugins {
 base {
 	archivesName = "${rootProject.archivesBaseName}-26.3"
 }
-
 sourceSets {
 	main {
 		// The shared, version-independent code is compiled into every version jar.
 		java.srcDir rootProject.project(":common").file("src/main/java")
+		java.srcDir rootProject.file("shared-26-screen/src/main/java")
+		java.srcDir rootProject.file("shared-26-net/src/main/java")
 	}
 }
 
