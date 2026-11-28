@@ -1,0 +1,44 @@
+plugins {
+	id "net.fabricmc.fabric-loom-remap"
+}
+
+base {
+	archivesName = "${rootProject.archivesBaseName}-1.8.9"
+}
+
+sourceSets {
+	main {
+		// The shared, version-independent code is compiled into every version jar.
+		java.srcDir rootProject.project(":common").file("src/main/java")
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	mappings "net.legacyfabric:yarn:${project.minecraft_version}+build.${project.yarn_build}:v2"
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 8
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_1_8
+	targetCompatibility = JavaVersion.VERSION_1_8
+	withSourcesJar()
+}
+
+processResources {
+	inputs.property "version", project.version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": project.version
+	}
+}
+
+jar {
+	from("${rootProject.projectDir}/LICENSE") {
+		rename { "${it}_${base.archivesName.get()}" }
+	}
+}

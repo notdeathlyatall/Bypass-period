@@ -1,0 +1,28 @@
+plugins {
+	// Non-remapping Loom is used for Minecraft 26.1+ (Mojang ships those unobfuscated).
+	id "net.fabricmc.fabric-loom" version "${loom_version}" apply false
+	// Remapping Loom is used for every obfuscated version (1.21.11 and older).
+	id "net.fabricmc.fabric-loom-remap" version "${loom_version}" apply false
+}
+
+allprojects {
+	group = rootProject.maven_group
+	version = rootProject.mod_version
+
+	repositories {
+		maven {
+			name = "Fabric"
+			url = "https://maven.fabricmc.net/"
+		}
+		maven {
+			name = "Legacy Fabric"
+			url = "https://maven.legacyfabric.net/"
+		}
+	}
+}
+
+subprojects {
+	tasks.withType(JavaCompile).configureEach {
+		it.options.encoding = "UTF-8"
+	}
+}

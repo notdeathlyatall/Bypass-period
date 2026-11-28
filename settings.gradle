@@ -1,0 +1,26 @@
+pluginManagement {
+	repositories {
+		maven {
+			name = "Fabric"
+			url = "https://maven.fabricmc.net/"
+		}
+		maven {
+			name = "Legacy Fabric"
+			url = "https://maven.legacyfabric.net/"
+		}
+		maven {
+			name = "Ornithe"
+			url = "https://maven.ornithemc.net/releases"
+		}
+		gradlePluginPortal()
+		mavenCentral()
+	}
+}
+
+rootProject.name = "bypass-period"
+
+include "common"
+include "v1_8_9"
+include "v1_12_2"
+include "v1_21_11"
+include "v26_3"

@@ -1,0 +1,17 @@
+plugins {
+	id "java-library"
+}
+
+// Every version module compiles these sources into its own jar, so the common
+// code has to stay on Java 8 bytecode for the 1.8.9 and 1.12.2 targets.
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 8
+}
+
+dependencies {
+	compileOnly "net.fabricmc:fabric-loader:${loader_version}"
+}
+
+java {
+	withSourcesJar()
+}
