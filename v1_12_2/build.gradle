@@ -10,6 +10,8 @@ sourceSets {
 	main {
 		// The shared, version-independent code is compiled into every version jar.
 		java.srcDir rootProject.project(":common").file("src/main/java")
+		java.srcDir rootProject.file("shared-brand/src/main/java")
+		java.srcDir rootProject.file("shared-legacy-net-protect/src/main/java")
 	}
 }
 

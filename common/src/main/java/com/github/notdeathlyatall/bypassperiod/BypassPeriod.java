@@ -1,7 +1,11 @@
 package com.github.notdeathlyatall.bypassperiod;
 
 import java.lang.ref.WeakReference;
+import java.net.InetAddress;
+import java.net.URI;
+import java.util.Locale;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 /**
  * Version-independent bookkeeping shared by every version module.
@@ -17,6 +21,14 @@ public final class BypassPeriod {
 
 	/** Label of the injected button, as required by the feature spec. */
 	public static final String BUTTON_TEXT = "Bypass";
+
+	/** Dotted quad or a colon-separated literal, i.e. something that needs no DNS. */
+	private static final Pattern IP_LITERAL = Pattern.compile("^[0-9.]+$|^[0-9a-fA-F:.]+$");
+
+	/** Names that can only resolve inside the player's own network. */
+	private static final String[] LOCAL_SUFFIXES = {
+			".localhost", ".local", ".internal", ".lan", ".home", ".localdomain"
+	};
 
 	/**
 	 * How long an announced pack prompt is considered current. 1.8.9 and 1.12.2
@@ -54,6 +66,63 @@ public final class BypassPeriod {
 
 		if (System.currentTimeMillis() - packPromptAnnouncedAt <= PENDING_TIMEOUT_MS) {
 			trackPackScreen(screen, null, null);
+		}
+	}
+
+	/** The configuration every protection reads its toggle from. */
+	public static BypassConfig config() {
+		return BypassConfig.INSTANCE;
+	}
+
+	/**
+	 * True when a resource pack URL points at the player's own machine or at a
+	 * private network. Used by the "Block local pack URLs" toggle: a server that
+	 * pushes a pack from {@code 192.168.x.x} or {@code localhost} is either
+	 * broken or trying to make the client fetch something it should not.
+	 *
+	 * <p>Only literals and reserved names are resolved; a normal host name is
+	 * never looked up here because that would block the network thread on DNS.
+	 */
+	public static boolean isLocalOrPrivateUrl(String url) {
+		if (url == null || url.isEmpty()) {
+			return false;
+		}
+
+		try {
+			String host = new URI(url.trim()).getHost();
+
+			if (host == null) {
+				return false;
+			}
+
+			host = host.toLowerCase(Locale.ROOT);
+
+			if (host.startsWith("[") && host.endsWith("]")) {
+				host = host.substring(1, host.length() - 1);
+			}
+
+			if ("localhost".equals(host) || "0.0.0.0".equals(host) || "::1".equals(host) || "::".equals(host)) {
+				return true;
+			}
+
+			for (String suffix : LOCAL_SUFFIXES) {
+				if (host.endsWith(suffix)) {
+					return true;
+				}
+			}
+
+			if (!IP_LITERAL.matcher(host).matches()) {
+				return false;
+			}
+
+			InetAddress address = InetAddress.getByName(host);
+			return address.isAnyLocalAddress()
+					|| address.isLoopbackAddress()
+					|| address.isLinkLocalAddress()
+					|| address.isSiteLocalAddress()
+					|| address.isMulticastAddress();
+		} catch (Exception ignored) {
+			return false;
 		}
 	}
 

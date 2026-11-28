@@ -1,5 +1,6 @@
 package com.github.notdeathlyatall.bypassperiod.mixin;
 
+import com.github.notdeathlyatall.bypassperiod.BypassConfig;
 import com.github.notdeathlyatall.bypassperiod.BypassPeriod;
 
 import net.minecraft.client.network.ClientPlayNetworkHandler;
@@ -18,8 +19,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(ClientPlayNetworkHandler.class)
 public class ClientPlayNetworkHandlerMixin {
-	@Inject(method = "onResourcePackSend", at = @At("HEAD"))
+	@Inject(method = "onResourcePackSend", at = @At("HEAD"), cancellable = true)
 	private void bypassPeriod$announcePackPrompt(ResourcePackSendS2CPacket packet, CallbackInfo ci) {
+		// "Block Local URLs": a pack hosted on a local or private address is
+		// never fetched, and no prompt is shown for it.
+		if (BypassConfig.INSTANCE.blockLocalUrls() && BypassPeriod.isLocalOrPrivateUrl(packet.getURL())) {
+			ci.cancel();
+			return;
+		}
+
 		BypassPeriod.announcePackPrompt();
 	}
 }

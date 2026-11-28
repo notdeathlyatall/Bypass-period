@@ -6,7 +6,9 @@
 	"client": [
 		"ClientPlayNetworkHandlerMixin",
 		"MinecraftClientMixin",
-		"ScreenMixin"
+		"ScreenMixin",
+		"ClientBrandRetrieverMixin",
+		"OutgoingPacketFilterMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

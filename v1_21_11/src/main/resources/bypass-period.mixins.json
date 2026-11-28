@@ -6,7 +6,11 @@
 	"client": [
 		"ClientCommonNetworkHandlerDialogMixin",
 		"ClientCommonNetworkHandlerMixin",
-		"ScreenMixin"
+		"ScreenMixin",
+		"ClientBrandRetrieverMixin",
+		"OutgoingPacketFilterMixin",
+		"TelemetryMixin",
+		"PackCacheMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

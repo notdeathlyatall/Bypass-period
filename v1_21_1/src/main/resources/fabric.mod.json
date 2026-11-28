@@ -13,6 +13,9 @@
 	"entrypoints": {
 		"client": [
 			"com.github.notdeathlyatall.bypassperiod.BypassPeriodClient"
+		],
+		"modmenu": [
+			"com.github.notdeathlyatall.bypassperiod.BypassPeriodModMenu"
 		]
 	},
 	"mixins": [
@@ -24,5 +27,8 @@
 	"depends": {
 		"fabricloader": ">=0.16.0",
 		"minecraft": "1.21.1"
+	},
+	"suggests": {
+		"modmenu": ">=11.0.5"
 	}
 }

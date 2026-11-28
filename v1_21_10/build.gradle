@@ -9,6 +9,10 @@ sourceSets {
 	main {
 		// The shared, version-independent code is compiled into every version jar.
 		java.srcDir rootProject.project(":common").file("src/main/java")
+		java.srcDir rootProject.file("shared-brand/src/main/java")
+		java.srcDir rootProject.file("shared-1_21-net-protect/src/main/java")
+		java.srcDir rootProject.file("shared-1_21-config/src/main/java")
+		java.srcDir rootProject.file("shared-modmenu-1_21/src/main/java")
 		java.srcDir rootProject.file("shared-1_21-screen/src/main/java")
 		java.srcDir rootProject.file("shared-1_21-net/src/main/java")
 		java.srcDir rootProject.file("shared-1_21-net-dialog/src/main/java")
@@ -19,6 +23,7 @@ dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	mappings "net.fabricmc:yarn:${project.minecraft_version}+build.${project.yarn_build}:v2"
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	modImplementation "com.terraformersmc:modmenu:16.0.1"
 }
 
 tasks.withType(JavaCompile).configureEach {

@@ -5,8 +5,9 @@
 A lightweight, client-side Fabric mod that adds a **Bypass** button to the screens
 servers use to make you read a dialog or download their resource pack.
 
-- No configuration, no menu, no keybind. The button appears automatically on the
-  supported screens and disappears with them.
+- No keybind. The button appears automatically on the supported screens and
+  disappears with them; every protection has a toggle in Mod Menu (or in
+  `config/bypass-period.properties`).
 - The resource pack is never downloaded, installed or applied. Bypass answers the
   prompt by reporting the pack as accepted and loaded, so a server that requires
   its pack does not disconnect you for declining.
@@ -29,6 +30,55 @@ Resource packs had no "required" flag before 1.17, so 1.8.9 and 1.12.2 keep the
 plain decline path: on those versions declining a pack cannot get you kicked.
 From 1.21.1 on, Bypass never sends `DECLINED` for a pack, which is what servers
 use as the reason to disconnect a player.
+
+## Protections
+
+Every protection has its own toggle. The defaults favour not breaking multiplayer,
+so the switches that change how a server negotiates with the client start off.
+
+| Toggle | Default | What it does | Versions |
+| --- | --- | --- | --- |
+| `spoof-vanilla` | on | Answers `minecraft:brand` with a vanilla name and rebuilds the outgoing brand payload, so the server does not see Fabric | all |
+| `brand-name` | `vanilla` | The brand string used above | all |
+| `channel-spoofing` | off | Drops outgoing custom payloads outside the `minecraft` namespace unless they are whitelisted | all |
+| `known-pack-filtering` | off | Answers the configuration handshake with an empty known-pack list, so no built-in pack ids are sent | 1.21.1+ |
+| `block-local-urls` | on | Declines server packs hosted on `localhost`, loopback, private, link-local or multicast addresses | all |
+| `isolate-pack-cache` | off | Moves `resourcepacks` to `resourcepacks/accounts/<profile id>` | 1.21.1+ |
+| `bypass-server-packs` | on | Shows the Bypass button on pack prompts | all |
+| `chat-signing` | `vanilla` | `never` suppresses the chat session update, so no message is ever signed | 1.21.1+ |
+| `block-telemetry` | on | Gives Mojang's telemetry pipeline a no-op sender | 1.21.1+ |
+| `mod-whitelist` | empty | Comma separated channels or `namespace*` prefixes that channel spoofing leaves alone | all |
+
+Four items from the feature list are not in this release, because they cannot be
+implemented without either another mod's internals or handling account
+credentials: an account manager (session tokens), stripping server shader
+overrides, key resolution protection, and the Meteor Client fix.
+
+## Configuring
+
+Install [Mod Menu](https://modrinth.com/mod/modmenu) and use its config button for
+the mod. Mod Menu is optional: it is only `suggests`ed in the metadata, so the mod
+loads and works without it, and the 1.8.9 and 1.12.2 targets have no Mod Menu
+build at all.
+
+Every toggle is also a line in `config/bypass-period.properties`, which is
+written on first launch:
+
+```properties
+spoof-vanilla=true
+brand-name=vanilla
+channel-spoofing=false
+known-pack-filtering=false
+block-local-urls=true
+isolate-pack-cache=false
+bypass-server-packs=true
+chat-signing=vanilla
+block-telemetry=true
+mod-whitelist=
+```
+
+Toggles changed in Mod Menu apply immediately and are written back to the file.
+Toggles edited by hand are read when the game starts.
 
 ## Supported targets
 
@@ -123,12 +173,19 @@ pulls in the ones that match its screen API.
 
 ## Privacy
 
-Completely client-side. No telemetry, analytics or tracking, no network requests
-of any kind, no player data collected or transmitted, no background threads or
-services. The only I/O is the vanilla resource pack status packet, which is the
-same packet Decline sends.
+Completely client-side. The mod itself makes no network requests, collects no
+player data and starts no background threads or services; its only I/O is the
+config file. With `block-telemetry` on (the default), Minecraft's own telemetry
+pipeline is handed a no-op sender as well. The only packets the mod sends are the
+vanilla resource pack status packets, which are the same ones Decline sends.
 
 ## Status
+
+The protections were added on top of the button: `shared-brand`, the
+`*-net-protect` modules, the per-family config screens and the Mod Menu
+entrypoints. All eleven targets compile, and every method, constructor, field and
+packet class the new mixins touch was resolved against the mapped Minecraft jars
+of the matching version instead of being guessed.
 
 `./gradlew build` succeeds for all eleven targets, and the produced jars contain
 the mod classes, the mixins and the mixin configuration, with the resource pack

@@ -1,13 +1,16 @@
 package com.github.notdeathlyatall.bypassperiod.mixin;
 
+import com.github.notdeathlyatall.bypassperiod.BypassConfig;
 import com.github.notdeathlyatall.bypassperiod.BypassPeriod;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientCommonPacketListenerImpl;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.common.ClientboundResourcePackPushPacket;
 import net.minecraft.network.protocol.common.ClientboundShowDialogPacket;
+import net.minecraft.network.protocol.common.ServerboundResourcePackPacket;
 
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -27,11 +30,23 @@ public abstract class ClientCommonPacketListenerImplMixin {
 	@Final
 	protected Minecraft minecraft;
 
+	@Shadow
+	public abstract void send(Packet<?> packet);
+
 	@Unique
 	private Screen bypassPeriod$screenBefore;
 
-	@Inject(method = "handleResourcePackPush", at = @At("HEAD"))
+	@Inject(method = "handleResourcePackPush", at = @At("HEAD"), cancellable = true)
 	private void bypassPeriod$beforePack(ClientboundResourcePackPushPacket packet, CallbackInfo ci) {
+		// "Block Local URLs": never fetch a pack from the player's own machine or
+		// a private address, and answer with vanilla's decline so the server is
+		// not left waiting.
+		if (BypassConfig.INSTANCE.blockLocalUrls() && BypassPeriod.isLocalOrPrivateUrl(packet.url())) {
+			this.send(new ServerboundResourcePackPacket(packet.id(), ServerboundResourcePackPacket.Action.DECLINED));
+			ci.cancel();
+			return;
+		}
+
 		this.bypassPeriod$screenBefore = this.minecraft.screen;
 	}
 

@@ -1,11 +1,14 @@
 package com.github.notdeathlyatall.bypassperiod.mixin;
 
+import com.github.notdeathlyatall.bypassperiod.BypassConfig;
 import com.github.notdeathlyatall.bypassperiod.BypassPeriod;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.ConfirmScreen;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.network.ClientCommonNetworkHandler;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.common.ResourcePackStatusC2SPacket;
 import net.minecraft.network.packet.s2c.common.ResourcePackSendS2CPacket;
 
 import org.spongepowered.asm.mixin.Final;
@@ -28,11 +31,23 @@ public abstract class ClientCommonNetworkHandlerMixin {
 	@Final
 	protected MinecraftClient client;
 
+	@Shadow
+	public abstract void sendPacket(Packet<?> packet);
+
 	@Unique
 	private Screen bypassPeriod$screenBeforePack;
 
-	@Inject(method = "onResourcePackSend", at = @At("HEAD"))
+	@Inject(method = "onResourcePackSend", at = @At("HEAD"), cancellable = true)
 	private void bypassPeriod$beforePack(ResourcePackSendS2CPacket packet, CallbackInfo ci) {
+		// "Block Local URLs": a pack hosted on the player's own machine or on a
+		// private address is never downloaded. Vanilla's decline answer is sent
+		// so the server is not left waiting for a response.
+		if (BypassConfig.INSTANCE.blockLocalUrls() && BypassPeriod.isLocalOrPrivateUrl(packet.url())) {
+			this.sendPacket(new ResourcePackStatusC2SPacket(packet.id(), ResourcePackStatusC2SPacket.Status.DECLINED));
+			ci.cancel();
+			return;
+		}
+
 		this.bypassPeriod$screenBeforePack = this.client.currentScreen;
 	}
 

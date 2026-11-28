@@ -1,5 +1,6 @@
 package com.github.notdeathlyatall.bypassperiod.mixin;
 
+import com.github.notdeathlyatall.bypassperiod.BypassConfig;
 import com.github.notdeathlyatall.bypassperiod.BypassPeriod;
 
 import net.minecraft.client.MinecraftClient;
@@ -31,7 +32,9 @@ public abstract class ScreenMixin {
 
 	@Inject(method = "init(Lnet/minecraft/client/MinecraftClient;II)V", at = @At("TAIL"))
 	private void bypassPeriod$addBypassButton(MinecraftClient client, int width, int height, CallbackInfo ci) {
-		if (!BypassPeriod.isPackScreen(this)) {
+		// "Bypass Server Pack Requirement" off means pack prompts behave exactly
+		// like vanilla: the button is simply not offered.
+		if (!BypassPeriod.isPackScreen(this) || !BypassConfig.INSTANCE.bypassServerPacks()) {
 			return;
 		}
 

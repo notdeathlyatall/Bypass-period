@@ -18,6 +18,10 @@ allprojects {
 			name = "Legacy Fabric"
 			url = "https://maven.legacyfabric.net/"
 		}
+		maven {
+			name = "TerraformersMC"
+			url = "https://maven.terraformersmc.com/releases/"
+		}
 	}
 }
 

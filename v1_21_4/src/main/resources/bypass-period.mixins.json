@@ -5,7 +5,11 @@
 	"compatibilityLevel": "JAVA_21",
 	"client": [
 		"ClientCommonNetworkHandlerMixin",
-		"ScreenMixin"
+		"ScreenMixin",
+		"ClientBrandRetrieverMixin",
+		"OutgoingPacketFilterMixin",
+		"TelemetryMixin",
+		"PackCacheMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

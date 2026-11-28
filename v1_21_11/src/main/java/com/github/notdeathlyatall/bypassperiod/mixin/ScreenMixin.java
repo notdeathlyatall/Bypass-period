@@ -1,6 +1,7 @@
 package com.github.notdeathlyatall.bypassperiod.mixin;
 
 import com.github.notdeathlyatall.bypassperiod.BypassButtonHost;
+import com.github.notdeathlyatall.bypassperiod.BypassConfig;
 import com.github.notdeathlyatall.bypassperiod.BypassPeriod;
 
 import net.minecraft.client.MinecraftClient;
@@ -60,7 +61,15 @@ public abstract class ScreenMixin implements BypassButtonHost {
 
 	@Override
 	public void bypassPeriod$attachBypassButton() {
-		if (!BypassPeriod.isPackScreen(this) && !BypassPeriod.isDialogScreen(this)) {
+		boolean pack = BypassPeriod.isPackScreen(this);
+
+		if (!pack && !BypassPeriod.isDialogScreen(this)) {
+			return;
+		}
+
+		// "Bypass Server Pack Requirement" off means pack prompts behave exactly
+		// like vanilla: the button is simply not offered.
+		if (pack && !BypassConfig.INSTANCE.bypassServerPacks()) {
 			return;
 		}
 
